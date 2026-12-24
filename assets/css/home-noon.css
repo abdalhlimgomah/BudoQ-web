@@ -1165,6 +1165,14 @@
   width: 100% !important;
   max-width: 100% !important;
 }
+/* On phones .hm-section already carries 16px side margins: width:100% would
+   add those margins on top of the full container width and push the section
+   16px past the left edge. Let the flex cross-axis stretch size it instead. */
+@media (max-width: 767px) {
+  .hm-page .hm-smart-cats {
+    width: auto !important;
+  }
+}
 .hm-page .hm-smart-cat-card {
   box-shadow: none !important;
 }
