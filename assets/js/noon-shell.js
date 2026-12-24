@@ -63,7 +63,7 @@ function ensureAnalyticsAssets() {
 
   // Load analytics-manager.js for enhanced e-commerce events
   if (document.getElementById("boda-analytics-script")) return;
-  const jsUrl = resolveAssetUrl("../js/seo/analytics-manager.js?v=20260725");
+  const jsUrl = resolveAssetUrl("../js/seo/analytics-manager.js?v=20261223a");
   const script = document.createElement("script");
   script.id = "boda-analytics-script";
   script.src = jsUrl;

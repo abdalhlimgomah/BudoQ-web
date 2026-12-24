@@ -273,14 +273,61 @@
     if (Analytics.getConsent()) return;
     if (document.getElementById("cookie-consent-banner")) return;
 
+    if (!document.getElementById("cookie-consent-style")) {
+      var style = document.createElement("style");
+      style.id = "cookie-consent-style";
+      style.textContent =
+        '@keyframes cookieBannerIn{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}' +
+        '#cookie-consent-banner{position:fixed;right:16px;bottom:16px;z-index:9999;display:flex;align-items:center;gap:10px;max-width:min(460px,calc(100vw - 24px));padding:10px 12px 10px 14px;border-radius:14px;background:rgba(15,36,69,.97);color:#eef3fb;border:1px solid rgba(255,255,255,.1);box-shadow:0 12px 32px rgba(15,36,69,.28);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);direction:rtl;font-family:inherit;animation:cookieBannerIn .35s cubic-bezier(.22,1,.36,1) both}' +
+        '#cookie-consent-banner .cookie-consent-icon{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:8px;background:rgba(255,212,71,.14)}' +
+        '#cookie-consent-banner .cookie-consent-text{font-size:12.5px;line-height:1.45;color:#e8eef7;font-weight:500;line-height:1.45}' +
+        '#cookie-consent-banner .cookie-consent-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}' +
+        '#cookie-consent-banner .cookie-btn{appearance:none;font-family:inherit;font-size:12px;font-weight:600;line-height:1.2;padding:6px 12px;border-radius:8px;cursor:pointer;border:1px solid transparent;transition:background .18s ease,color .18s ease,border-color .18s ease,transform .12s ease}' +
+        '#cookie-consent-banner #cookie-accept{background:#1f6feb;color:#fff;box-shadow:0 3px 10px rgba(31,111,235,.35)}' +
+        '#cookie-consent-banner #cookie-accept:hover{background:#1256c8}' +
+        '#cookie-consent-banner #cookie-accept:active{transform:translateY(1px)}' +
+        '#cookie-consent-banner #cookie-decline{background:transparent;color:#cbd5e1;border-color:rgba(255,255,255,.2)}' +
+        '#cookie-consent-banner #cookie-decline:hover{background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.32)}' +
+        '#cookie-consent-banner .cookie-btn:focus-visible{outline:2px solid #7fb0ff;outline-offset:2px}' +
+        '@media(max-width:440px){#cookie-consent-banner{right:10px;left:10px;bottom:10px;max-width:none;padding:10px 12px;gap:8px;justify-content:space-between}#cookie-consent-banner .cookie-consent-text{font-size:12px}}' +
+        '@media(prefers-reduced-motion:reduce){#cookie-consent-banner{animation:none}}';
+      document.head.appendChild(style);
+    }
+
     var banner = document.createElement("div");
     banner.id = "cookie-consent-banner";
-    banner.style.cssText = "position:fixed;bottom:0;left:0;right:0;background:#1a2530;color:#fff;padding:16px 24px;z-index:9999;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:14px;direction:rtl";
+    banner.setAttribute("role", "region");
+    banner.setAttribute("aria-label", "إشعار ملفات تعريف الارتباط");
+    // Keep the banner above the fixed mobile bottom navigation so it never
+    // hides the shortcuts bar until the visitor makes a choice.
+    var syncBannerBottom = function () {
+      if (!banner.isConnected) return;
+      var nav = document.querySelector(".bottom-nav");
+      var offset = 0;
+      if (nav) {
+        var navStyle = window.getComputedStyle(nav);
+        if (navStyle.display !== "none" && navStyle.visibility !== "hidden") {
+          offset = Math.round(nav.getBoundingClientRect().height || 0);
+        }
+      }
+      banner.style.bottom = offset ? offset + 14 + "px" : "";
+    };
+    syncBannerBottom();
+    window.addEventListener("resize", syncBannerBottom);
+    window.addEventListener("load", syncBannerBottom);
+    // The bottom nav's stylesheet may still be loading when DOMContentLoaded
+    // fires, so re-check once the deferred CSS has settled.
+    setTimeout(syncBannerBottom, 600);
+    setTimeout(syncBannerBottom, 1600);
     banner.innerHTML =
-      '<span>نستخدم ملفات تعريف الارتباط لتحسين تجربتك. هل توافق على استخدامها؟</span>' +
-      '<div style="display:flex;gap:8px">' +
-      '<button id="cookie-accept" style="padding:8px 20px;background:#fff;color:#1a2530;border:none;border-radius:8px;cursor:pointer;font-weight:600">موافق</button>' +
-      '<button id="cookie-decline" style="padding:8px 20px;background:transparent;color:#fff;border:1px solid rgba(255,255,255,0.3);border-radius:8px;cursor:pointer">رفض</button></div>';
+      '<span class="cookie-consent-icon" aria-hidden="true">' +
+      '<svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M21 12a9 9 0 1 1-9-9c0 2.5 2 4.5 4.5 4.5S21 9.5 21 12Z" fill="#ffd447"/><circle cx="9" cy="10" r="1.2" fill="#0f2445"/><circle cx="13.5" cy="14.5" r="1.2" fill="#0f2445"/><circle cx="8.5" cy="15.5" r="1" fill="#0f2445"/></svg>' +
+      '</span>' +
+      '<span class="cookie-consent-text">نستخدم ملفات تعريف الارتباط لتحسين تجربتك.</span>' +
+      '<div class="cookie-consent-actions">' +
+      '<button type="button" id="cookie-accept" class="cookie-btn">موافق</button>' +
+      '<button type="button" id="cookie-decline" class="cookie-btn">رفض</button>' +
+      '</div>';
 
     document.body.appendChild(banner);
 

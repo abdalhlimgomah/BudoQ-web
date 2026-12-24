@@ -2306,6 +2306,7 @@ HM.renderHero = function () {
     );
   }
   function btns(extra) {
+    return "";
   }
 
   var cardsHtml = cards.map(function (s, i) {

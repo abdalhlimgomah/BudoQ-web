@@ -123,9 +123,9 @@ function extractKeywordsFromProducts() {
   ];
   categoriesList.forEach(c => _extractedKeywords.add(c));
 
-  if (!_allSearchProducts || !_allSearchProducts.length) return;
+  if (!_currentSearchResults || !_currentSearchResults.length) return;
 
-  _allSearchProducts.forEach(p => {
+  _currentSearchResults.forEach(p => {
     // Add brands
     if (p.brand) {
       _extractedKeywords.add(p.brand.trim());
@@ -246,11 +246,11 @@ async function renderSuggestions(term) {
 }
 
 // Variables for search results, filters and pagination
-let _allSearchProducts = [];
 let _currentSearchResults = [];
 let _filteredSearchResults = [];
 let _currentPage = 1;
-const _PRODUCTS_PER_PAGE = 20;
+const _PRODUCTS_PER_PAGE = 24;
+let _currentCategoryFilter = "الكل";
 
 // State for new sidebar filters
 let _activeCategoryFilter = "الكل";
@@ -393,164 +393,6 @@ function stemArabic(word) {
   return w;
 }
 
-// Bilingual dictionary for common marketplace terms (Arabic ↔ English)
-var BILINGUAL_DICT = {
-  "ساعه":"watch", "ساعة":"watch", "ساعات":"watches", "ساعتين":"watches",
-  "موبايل":"mobile", "موبيل":"mobile", "جوال":"mobile",
-  "ايفون":"iphone", "اي فون":"iphone",
-  "لاب توب":"laptop", "لابتوب":"laptop", "حاسوب":"computer", "كمبيوتر":"computer",
-  "سماعه":"headphones", "سماعة":"headphones", "سماعات":"headphones",
-  "شاحن":"charger",
-  "حذاء":"shoes", "جزمة":"shoes", "كوتشي":"sneakers",
-  "قميص":"shirt",
-  "بنطلون":"pants", "بنطال":"pants",
-  "فستان":"dress",
-  "جاكيت":"jacket",
-  "تيشرت":"t-shirt", "تي شيرت":"t-shirt",
-  "طقم":"set",
-  "عطر":"perfume",
-  "ميك اب":"makeup", "ميكب":"makeup",
-  "كريم":"cream",
-  "عسل":"honey",
-  "زيت":"oil",
-  "ارز":"rice",
-  "شاي":"tea",
-  "قهوه":"coffee", "قهوة":"coffee",
-  "سكر":"sugar",
-  "ملح":"salt",
-  "حليب":"milk",
-  "جبنه":"cheese", "جبنة":"cheese",
-  "خضار":"vegetables",
-  "فواكه":"fruits",
-  "لحم":"meat",
-  "دجاج":"chicken",
-  "سمك":"fish",
-  "بيض":"eggs",
-  "خبز":"bread",
-  "ماء":"water", "مياة":"water",
-  "عصير":"juice",
-  "كوك":"coke", "كولا":"cola",
-  "شوكولاته":"chocolate", "شوكولاتة":"chocolate",
-  "حلوي":"candy", "حلوى":"candy",
-  "بسكوت":"biscuit", "بسكويت":"biscuit",
-  "كيك":"cake",
-  "قهوة":"coffee", "قهوه":"coffee",
-  "شنطه":"bag", "شنطة":"bag", "حقيبه":"bag", "حقيبة":"bag",
-  "محفظه":"wallet", "محفظة":"wallet",
-  "نضاره":"glasses", "نظارة":"glasses",
-  "ساعه":"watch", "ساعة":"watch",
-  "خاتم":"ring",
-  "سلسله":"chain", "سلسلة":"chain",
-  "اسواره":"bracelet", "سوار":"bracelet",
-  "ذهب":"gold",
-  "فضه":"silver", "فضة":"silver",
-  "غرفه":"room", "غرفة":"room",
-  "اثاث":"furniture", "أثاث":"furniture",
-  "كرسي":"chair",
-  "طاوله":"table", "طاولة":"table",
-  "سرير":"bed",
-  "خزانه":"cabinet", "خزانة":"cabinet",
-  "ستاير":"curtains", "ستائر":"curtains",
-  "سجاده":"rug", "سجادة":"rug",
-  "لمبه":"lamp", "لمبة":"lamp",
-  "ثلاجه":"fridge", "ثلاجة":"fridge",
-  "غساله":"washer", "غسالة":"washer",
-  "مكنسه":"vacuum", "مكنسة":"vacuum",
-  "مكيف":"ac", "تكييف":"ac",
-  "دفايه":"heater", "دفاية":"heater",
-  "مروحه":"fan", "مروحة":"fan",
-  "فرن":"oven",
-  "ميكروويف":"microwave", "ميكرويف":"microwave",
-  "خلاط":"blender",
-  "غلايه":"kettle", "غلاية":"kettle",
-  "محمصه":"toaster", "محمصة":"toaster",
-  "كاميرا":"camera",
-  "طابعه":"printer", "طابعة":"printer",
-  "شاشه":"screen", "شاشة":"screen", "شاشات":"screens",
-  "ماوس":"mouse",
-  "كيبورد":"keyboard",
-  "بطاريه":"battery", "بطارية":"battery",
-  "تاب":"tablet", "تابلت":"tablet",
-  "سماعه":"headphone", "سماعة":"headphone",
-  "ميك":"mic", "ميكروفون":"microphone",
-  "سيرفر":"server",
-  "لعبه":"toy", "لعبة":"toy", "العاب":"toys", "ألعاب":"toys",
-  "هديه":"gift", "هدية":"gift", "هدايا":"gifts",
-  "ورق":"paper",
-  "قلم":"pen",
-  "دفتر":"notebook",
-  "كتاب":"book",
-  "مسطره":"ruler", "مسطرة":"ruler"
-};
-
-function getBilingualAlternatives(word) {
-  var alts = [];
-  // 1. Check hardcoded dictionary
-  var stem = stemArabic(word);
-  var keys = [word, stem].filter(function(k) { return k.length >= 2; });
-  keys.forEach(function(k) {
-    var val = BILINGUAL_DICT[k];
-    if (val && alts.indexOf(val) < 0) alts.push(val);
-    for (var ar in BILINGUAL_DICT) {
-      if (BILINGUAL_DICT[ar] === k.toLowerCase() && alts.indexOf(ar) < 0) alts.push(ar);
-    }
-  });
-  // 2. Check translation cache (populated by API)
-  if (window.__transCache) {
-    var cached = window.__transCache[word];
-    if (cached) {
-      cached.forEach(function(t) { if (alts.indexOf(t) < 0) alts.push(t); });
-    }
-  }
-  return alts;
-}
-
-// Async translation via MyMemory API (free, no key needed)
-// Results are cached so subsequent searches are instant
-var __transCache = {};
-var __transPending = {};
-
-function fetchTranslation(word, fromLang, toLang) {
-  if (__transPending[word]) return __transPending[word];
-  if (__transCache[word]) return Promise.resolve(__transCache[word]);
-  // Skip very short words and numbers
-  if (word.length < 3 || /^[\d\s]+$/.test(word)) return Promise.resolve([]);
-  __transPending[word] = new Promise(function(resolve) {
-    var url = "https://api.mymemory.translated.net/get?q=" + encodeURIComponent(word) + "&langpair=" + fromLang + "|" + toLang + "&de=demo@example.com";
-    var timeout = setTimeout(function() { resolve([]); delete __transPending[word]; }, 3000);
-    fetch(url).then(function(r) { return r.json(); }).then(function(data) {
-      clearTimeout(timeout);
-      var results = [];
-      if (data && data.responseData && data.responseData.translatedText) {
-        var t = data.responseData.translatedText.trim().toLowerCase();
-        if (t && t !== word.toLowerCase() && t.length >= 2) {
-          results.push(t);
-          // Also add individual words from phrase
-          t.split(" ").forEach(function(w) { if (w.length >= 2 && results.indexOf(w) < 0) results.push(w); });
-        }
-      }
-      __transCache[word] = results;
-      delete __transPending[word];
-      resolve(results);
-    }).catch(function() {
-      clearTimeout(timeout);
-      delete __transPending[word];
-      resolve([]);
-    });
-  });
-  return __transPending[word];
-}
-
-function fetchTranslations(words) {
-  var promises = [];
-  words.forEach(function(w) {
-    var isArabic = w.charCodeAt(0) > 127;
-    var p = fetchTranslation(w, isArabic ? "ar" : "en", isArabic ? "en" : "ar");
-    promises.push(p);
-  });
-  return Promise.all(promises);
-}
-
 // Skeleton loading for search results
 function showSearchSkeleton() {
   var el = document.getElementById("search-results");
@@ -575,237 +417,93 @@ function hideSearchSkeleton() {
   if (sk) sk.remove();
 }
 
-// Preload all products (local store + Supabase/Taager).
-// The store is filled asynchronously from Supabase, so never block the search
-// index on the remote request — use whatever is available right away and
-// refresh in the background when more products arrive.
-let _searchLoadToken = 0;
+// Server-side search (Supabase RPC: search_products)
 let _activeSearchTerm = "";
+let _searchRequestId = 0;
+let _serverPage = 1;
+let _serverTotal = 0;
+let _loadingMore = false;
 
-function scopeSearchProducts(list, countryCode) {
-  if (window.TaagerIntegration && typeof window.TaagerIntegration.filterByCountry === "function") {
-    return window.TaagerIntegration.filterByCountry(list, countryCode);
-  }
-  return list;
-}
-
-function applySearchIndex(list, countryCode) {
-  if (!Array.isArray(list) || !list.length) return false;
-  _allSearchProducts = scopeSearchProducts(list, countryCode);
-  extractKeywordsFromProducts();
-  return true;
-}
-
-function mergeSearchProductLists() {
-  var merged = [];
-  var seen = Object.create(null);
-  for (var li = 0; li < arguments.length; li += 1) {
-    var list = arguments[li];
-    if (!Array.isArray(list)) continue;
-    list.forEach(function (product) {
-      if (!product) return;
-      var id = String(product.id || product.product_id || product.taager_product_id || product.name || "");
-      if (!id || seen[id]) return;
-      seen[id] = true;
-      merged.push(product);
-    });
-  }
-  return merged;
-}
-
-function refreshSearchIndexFromRemote(token, countryCode) {
-  var remoteTask = null;
-  if (window.supabaseClient && typeof window.supabaseClient.fetchAllProductsWithTaager === "function") {
-    remoteTask = window.supabaseClient.fetchAllProductsWithTaager(countryCode);
-  } else if (window.fetchSupabaseProducts) {
-    remoteTask = window.fetchSupabaseProducts("");
-  }
-  if (!remoteTask) return Promise.resolve(false);
-
-  // A slow/offline Supabase call must never leave the results page stuck on a
-  // skeleton. The cached/store catalogue is used immediately instead.
-  var timeout = new Promise(function (resolve) { setTimeout(function () { resolve(null); }, 4000); });
-  return Promise.race([
-    Promise.resolve(remoteTask).catch(function () { return null; }),
-    timeout
-  ]).then(function (remote) {
-    if (token !== _searchLoadToken || !remote || !remote.length) return false;
-    return applySearchIndex(remote, countryCode);
-  });
-}
-
-async function loadAllSearchProducts() {
-  var token = ++_searchLoadToken;
-  try {
-    const selectedCountry = window.TaagerIntegration ? window.TaagerIntegration.getSelectedCountry() : null;
-    const countryCode = (selectedCountry && selectedCountry.code) || "";
-
-    // 1. Use the last good Taager catalogue from IndexedDB even if it is older
-    //    than the normal 10-minute TTL. This is what makes search work while
-    //    Supabase is down or slow.
-    var cached = [];
-    if (window.TaagerIntegration && typeof window.TaagerIntegration.getCachedProducts === "function") {
-      cached = (await window.TaagerIntegration.getCachedProducts(countryCode, true)) || [];
-    }
-
-    // 2. Add anything already loaded into the local store.
-    var local = [];
-    if (window.BudaStore && typeof window.BudaStore.getAllProducts === "function") {
-      local = Object.values(window.BudaStore.getAllProducts()).filter(Boolean);
-    }
-
-    var hasImmediateIndex = applySearchIndex(mergeSearchProductLists(cached, local), countryCode);
-
-    // 3. Refresh from the network in the background. Await it only when there
-    //    is no offline catalogue to show.
-    var refresh = refreshSearchIndexFromRemote(token, countryCode);
-    if (hasImmediateIndex) {
-      refresh.then(function (updated) {
-        if (updated && _activeSearchTerm) performSearch(_activeSearchTerm);
-      });
-    } else {
-      await refresh;
-    }
-  } catch (error) {
-    console.warn("Error loading products for search index:", error);
-  }
-}
-
-// Re-index as soon as the store finishes syncing from Supabase, then refresh
-// the visible results for the active query.
-document.addEventListener("boda:products-updated", function () {
-  loadAllSearchProducts().then(function () {
-    if (_activeSearchTerm) performSearch(_activeSearchTerm);
-  });
+document.addEventListener("click", function (e) {
+  if (e.target.closest && e.target.closest("#search-load-more")) loadMoreResults();
 });
 
-// Local robust search matching logic with category synonym expansion
-function generateBilingualKeys(text) {
-  if (!text) return [text || ""].filter(Boolean);
-  var keys = [text];
-  var latin = latinizeArabic(text);
-  if (latin && latin !== text) keys.push(latin);
-  var latinSoft = latinizeArabicSoft(text);
-  if (latinSoft && latinSoft !== text && latinSoft !== latin) keys.push(latinSoft);
-  var arabic = arabizeLatin(text);
-  if (arabic && arabic !== text && arabic !== latin && arabic !== latinSoft) keys.push(arabic);
-  return keys.filter(Boolean);
-}
+// Returns { products, total, count } for one page, in the server's ranking order.
+async function fetchSearchPage(term, page) {
+  const country = window.TaagerIntegration ? window.TaagerIntegration.getSelectedCountry() : null;
+  const client = window.supabaseClient.raw();
 
-// Generate multiple latin forms of Arabic text for better cross-script matching
-function latinizeArabic(text) {
-  // Standard: و→w, ي→y
-  var map = { "ا":"a","أ":"a","إ":"a","آ":"a","ب":"b","ت":"t","ث":"th","ج":"j","ح":"h","خ":"kh","د":"d","ذ":"dh","ر":"r","ز":"z","س":"s","ش":"sh","ص":"s","ض":"d","ط":"t","ظ":"z","ع":"a","غ":"gh","ف":"f","ق":"q","ك":"k","ل":"l","م":"m","ن":"n","ه":"h","و":"w","ي":"y","ة":"h","ى":"a","ئ":"a","ء":"a"," ":" " };
-  return String(text).split("").map(function(c) { return map[c] || c; }).join("").replace(/\s+/g, " ").trim().toLowerCase();
-}
-
-function latinizeArabicSoft(text) {
-  // Soft: و→o, ي→i, ج→g, ع→e, ق→k — matches common Arabic→English spellings
-  var map = { "ا":"a","أ":"a","إ":"a","آ":"a","ب":"b","ت":"t","ث":"th","ج":"g","ح":"h","خ":"kh","د":"d","ذ":"z","ر":"r","ز":"z","س":"s","ش":"sh","ص":"s","ض":"d","ط":"t","ظ":"z","ع":"e","غ":"gh","ف":"f","ق":"k","ك":"k","ل":"l","م":"m","ن":"n","ه":"h","و":"o","ي":"i","ة":"h","ى":"a","ئ":"a","ء":"a"," ":" " };
-  return String(text).split("").map(function(c) { return map[c] || c; }).join("").replace(/\s+/g, " ").trim().toLowerCase();
-}
-
-function arabizeLatin(text) {
-  var map = { "a":"ا","b":"ب","t":"ت","th":"ث","j":"ج","h":"ح","kh":"خ","d":"د","dh":"ذ","r":"ر","z":"ز","s":"س","sh":"ش","c":"ك","ch":"تش","f":"ف","g":"ج","k":"ك","l":"ل","m":"م","n":"ن","p":"ب","q":"ق","w":"و","x":"كس","y":"ي" };
-  var result = "", i = 0;
-  text = String(text).toLowerCase();
-  while (i < text.length) {
-    var two = text.slice(i, i + 2);
-    if (two === "sh" || two === "kh" || two === "dh" || two === "th" || two === "ch") { result += map[two] || two; i += 2; continue; }
-    result += map[text[i]] || text[i]; i++;
-  }
-  return result.replace(/\s+/g, " ").trim();
-}
-
-function searchProductsLocal(query) {
-  const normQuery = normalizeArabicText(query);
-  if (!normQuery) return [];
-
-  var words = normQuery.split(" ").filter(Boolean);
-  if (!words.length) return [];
-
-  // Find category synonyms
-  var matchedCategories = [];
-  for (var catName in CATEGORY_SYNONYMS) {
-    var synonyms = CATEGORY_SYNONYMS[catName];
-    for (var si = 0; si < synonyms.length; si++) {
-      var normSyn = normalizeArabicText(synonyms[si]);
-      for (var wi = 0; wi < words.length; wi++) {
-        if (normSyn.indexOf(words[wi]) >= 0 || words[wi].indexOf(normSyn) >= 0) {
-          matchedCategories.push(catName);
-          si = synonyms.length; break;
-        }
-      }
-    }
-  }
-
-  return _allSearchProducts.filter(function(product) {
-    // Category synonym match
-    if (product.category) {
-      var prodCatNorm = normalizeArabicText(product.category);
-      for (var mc = 0; mc < matchedCategories.length; mc++) {
-        if (prodCatNorm.indexOf(normalizeArabicText(matchedCategories[mc])) >= 0) return true;
-      }
-    }
-
-    // Build product text
-    var fields = [product.name, product.title, product.description, product.category, product.brand, product.type];
-    if (Array.isArray(product.tags)) { for (var t = 0; t < product.tags.length; t++) fields.push(product.tags[t]); }
-    if (Array.isArray(product.categories)) { for (var c = 0; c < product.categories.length; c++) fields.push(product.categories[c]); }
-    var rawText = fields.filter(Boolean).join(" ");
-    var arabicText = normalizeArabicText(rawText);
-    var latinStd = latinizeArabic(rawText.substring(0, 500));
-    var latinSoft = latinizeArabicSoft(rawText.substring(0, 500));
-
-    // Check every query word
-    for (var wi = 0; wi < words.length; wi++) {
-      var word = words[wi];
-      if (!matchWord(word, arabicText, latinStd, latinSoft)) return false;
-    }
-    return true;
+  const { data, error } = await client.rpc("search_products", {
+    q: term,
+    page: page,
+    page_size: _PRODUCTS_PER_PAGE,
+    p_country: (country && country.code) || "EG"
   });
+  if (error) throw error;
+  if (!data || !data.length) return { products: [], total: 0, count: 0 };
+
+  // Full rows are needed by the product card, cart and product page.
+  const columns = typeof TAAGER_LIST_COLUMNS === "string" ? TAAGER_LIST_COLUMNS : "*";
+  const full = await client.from("taager_products").select(columns).in("id", data.map(r => r.id));
+  if (full.error) throw full.error;
+
+  const byId = new Map((full.data || []).map(row => [String(row.id), row]));
+  const products = data
+    .map(r => normalizeTaagerDbProduct(byId.get(String(r.id)) || r))
+    .filter(Boolean);
+  if (typeof applyCachedRatingsOnly === "function") applyCachedRatingsOnly(products);
+  if (window.TaagerIntegration) window.TaagerIntegration.mergeTaagerIntoStore(products);
+
+  return { products: products, total: Number(data[0].total_count), count: data.length };
 }
 
-function matchWord(word, arabicText, latinStd, latinSoft) {
-  // Collect all variations of this word
-  var vars = [word];
-  // Morphological (singular/plural)
-  if (word.endsWith("ات")) { addVar(vars, word.slice(0, -2) + "ه"); addVar(vars, word.slice(0, -2)); }
-  if (word.endsWith("ون") || word.endsWith("ين") || word.endsWith("ان")) addVar(vars, word.slice(0, -2));
-  if (word.endsWith("ه") || word.endsWith("ة")) { addVar(vars, word.slice(0, -1) + "ات"); addVar(vars, word.slice(0, -1)); }
-  // Bilingual alternatives
-  var alts = getBilingualAlternatives(word);
-  for (var ai = 0; ai < alts.length; ai++) addVar(vars, alts[ai]);
+function showSearchMessage(text) {
+  const resultsEl = document.getElementById("search-results");
+  if (resultsEl) resultsEl.innerHTML = '<div class="search-empty-state">' + escapeHtml(text) + '</div>';
+  document.getElementById("search-filter-container")?.classList.add("hidden");
+  document.querySelector(".search-page-layout")?.classList.remove("results-visible");
+}
 
-  // Check all variations against Arabic text
-  for (var vi = 0; vi < vars.length; vi++) {
-    if (vars[vi] && arabicText.indexOf(vars[vi]) >= 0) return true;
-  }
+async function loadMoreResults() {
+  if (_loadingMore) return;
+  _loadingMore = true;
+  const requestId = _searchRequestId;
+  const button = document.getElementById("search-load-more");
+  if (button) { button.disabled = true; button.textContent = "جاري التحميل..."; }
 
-  // Direct Latin match
-  var wl = word.toLowerCase();
-  if (latinStd.indexOf(wl) >= 0 || latinSoft.indexOf(wl) >= 0) return true;
+  try {
+    const result = await fetchSearchPage(_activeSearchTerm, _serverPage + 1);
+    if (requestId !== _searchRequestId) return;
+    _serverPage += 1;
+    _serverTotal = result.count ? result.total : _currentSearchResults.length;
+    _currentSearchResults = _currentSearchResults.concat(result.products);
+    extractKeywordsFromProducts();
 
-  // Bilingual variations against Latin text
-  for (var vi = 0; vi < vars.length; vi++) {
-    if (vars[vi] !== word) {
-      var vl = vars[vi] ? vars[vi].toLowerCase() : "";
-      if (vl && (latinStd.indexOf(vl) >= 0 || latinSoft.indexOf(vl) >= 0)) return true;
+    // Rebuilding the sidebar resets it, so restore the user's selection.
+    const category = _activeCategoryFilter;
+    const brand = _activeBrandFilter;
+    const slider = document.getElementById("price-range-slider");
+    const priceWasSet = slider && _activePriceFilter !== null && _activePriceFilter < Number(slider.max);
+    const price = _activePriceFilter;
+    renderSidebarFilters();
+    _activeCategoryFilter = category;
+    _activeBrandFilter = brand;
+    if (priceWasSet) {
+      _activePriceFilter = price;
+      slider.value = price;
+      const display = document.getElementById("price-max-display");
+      if (display) display.value = price;
     }
+    document.querySelectorAll("#category-filters a").forEach(a => a.classList.toggle("active", a.dataset.category === category));
+    document.querySelectorAll("#brand-filters a").forEach(a => a.classList.toggle("active", a.dataset.brand === brand));
+    applyAllFiltersAndRender();
+  } catch (error) {
+    console.error("Search load more failed:", error);
+    if (button) { button.disabled = false; button.textContent = "حصلت مشكلة، حاول تاني"; }
+  } finally {
+    _loadingMore = false;
   }
-
-  // Latinize Arabic word and check
-  if (word.charCodeAt(0) > 127) {
-    var ws = latinizeArabic(word);
-    var wo = latinizeArabicSoft(word);
-    if (ws && (latinStd.indexOf(ws) >= 0 || latinSoft.indexOf(ws) >= 0)) return true;
-    if (wo && wo !== ws && (latinStd.indexOf(wo) >= 0 || latinSoft.indexOf(wo) >= 0)) return true;
-  }
-
-  return false;
 }
-
-function addVar(arr, v) { if (v && v.length >= 2 && arr.indexOf(v) < 0) arr.push(v); }
 
 // Render dynamic category filter chips based on matching products
 function renderCategoryFilters() {
@@ -870,95 +568,42 @@ function applyCategoryFilterAndRender() {
   renderResultsPage();
 }
 
-// Render paginated search results
+// Render all loaded results, then the "load more" button
 function renderResultsPage() {
   const resultsEl = document.getElementById("search-results");
   if (!resultsEl) return;
   hideSearchSkeleton();
 
-  const start = (_currentPage - 1) * _PRODUCTS_PER_PAGE;
-  const pageItems = (_filteredSearchResults || []).slice(start, start + _PRODUCTS_PER_PAGE);
+  const items = _filteredSearchResults || [];
+  const totalText = _serverTotal >= 500 ? "أكثر من 500" : String(_serverTotal);
+  let html = '<div style="padding:4px 8px;opacity:.75">' + totalText + ' نتيجة</div>';
 
-  if (!pageItems.length) {
-    resultsEl.innerHTML = '<div class="search-empty-state">لا توجد نتائج مطابقة في هذا القسم.</div>';
-    renderPagination(_filteredSearchResults.length);
-    return;
+  if (items.length) {
+    html += '<div class="noon-grid">';
+    for (let i = 0; i < items.length; i++) {
+      html += typeof buildProductCard === "function" ? buildProductCard(items[i]) : "<div>product</div>";
+    }
+    html += '</div>';
+  } else {
+    html += '<div class="search-empty-state">لا توجد نتائج مطابقة للفلتر في المنتجات المعروضة.</div>';
   }
 
-  let html = '<div class="noon-grid">';
-  for (let i = 0; i < pageItems.length; i++) {
-    html += typeof buildProductCard === "function" ? buildProductCard(pageItems[i]) : "<div>product</div>";
+  if (_currentSearchResults.length < _serverTotal) {
+    html += '<div style="text-align:center;padding:16px"><button type="button" id="search-load-more" ' +
+      'style="background:#FFD500;color:#000;border:0;border-radius:10px;padding:12px 32px;font:inherit;font-weight:700;cursor:pointer">عرض المزيد</button></div>';
   }
-  html += '</div>';
+
   resultsEl.innerHTML = html;
-
   if (typeof attachProductCardEvents === "function") {
     attachProductCardEvents(resultsEl);
   }
-
-  renderPagination(_filteredSearchResults.length);
-}
-
-// Render pagination navigation controls
-function renderPagination(total) {
-  const paginationEl = document.getElementById("pagination");
-  if (!paginationEl) return;
-
-  const totalPages = Math.ceil(total / _PRODUCTS_PER_PAGE);
-  if (totalPages <= 1) {
-    paginationEl.innerHTML = "";
-    return;
-  }
-
-  const parts = [];
-
-  parts.push('<button type="button" class="page-btn page-nav" data-page="1"' + (_currentPage === 1 ? ' disabled' : '') + '>«</button>');
-  parts.push('<button type="button" class="page-btn page-nav" data-page="' + (_currentPage - 1) + '"' + (_currentPage === 1 ? ' disabled' : '') + '>‹</button>');
-
-  const rangeStart = Math.max(1, _currentPage - 2);
-  const rangeEnd = Math.min(totalPages, _currentPage + 2);
-
-  if (rangeStart > 1) {
-    parts.push('<button type="button" class="page-btn" data-page="1">1</button>');
-    if (rangeStart > 2) {
-      parts.push('<span class="page-ellipsis">...</span>');
-    }
-  }
-
-  for (let p = rangeStart; p <= rangeEnd; p++) {
-    parts.push('<button type="button" class="page-btn' + (p === _currentPage ? ' active' : '') + '" data-page="' + p + '">' + p + '</button>');
-  }
-
-  if (rangeEnd < totalPages) {
-    if (rangeEnd < totalPages - 1) {
-      parts.push('<span class="page-ellipsis">...</span>');
-    }
-    parts.push('<button type="button" class="page-btn" data-page="' + totalPages + '">' + totalPages + '</button>');
-  }
-
-  parts.push('<button type="button" class="page-btn page-nav" data-page="' + (_currentPage + 1) + '"' + (_currentPage === totalPages ? ' disabled' : '') + '>›</button>');
-  parts.push('<button type="button" class="page-btn page-nav" data-page="' + totalPages + '"' + (_currentPage === totalPages ? ' disabled' : '') + '>»</button>');
-
-  paginationEl.innerHTML = parts.join("");
-
-  paginationEl.querySelectorAll(".page-btn").forEach(btn => {
-    btn.addEventListener("click", () => {
-      if (btn.disabled) return;
-      _currentPage = parseInt(btn.getAttribute("data-page"), 10);
-      renderResultsPage();
-      const resultsEl = document.getElementById("search-results");
-      if (resultsEl) {
-        window.scrollTo({ top: resultsEl.offsetTop - 80, behavior: "smooth" });
-      }
-    });
-  });
 }
 
 // Global wrapper to prevent errors if called from external components
 window.renderProductsInContainer = function(container, products) {
   _currentSearchResults = products || [];
+  _serverTotal = _currentSearchResults.length;
   _currentCategoryFilter = "الكل";
-  _currentPage = 1;
   renderCategoryFilters();
   applyCategoryFilterAndRender();
 };
@@ -969,15 +614,13 @@ async function performSearch(query) {
   const layoutEl = document.querySelector('.search-page-layout');
 
   const term = normalizeTerm(query);
+  const requestId = ++_searchRequestId;
   _activeSearchTerm = term;
   if (!term) {
     clearResults();
     setHistoryVisibility(true);
     renderSearchHistory();
-    const filterContainer = document.getElementById("search-filter-container");
-    if (filterContainer) filterContainer.classList.add("hidden");
-    const paginationEl = document.getElementById("pagination");
-    if (paginationEl) paginationEl.innerHTML = "";
+    document.getElementById("search-filter-container")?.classList.add("hidden");
     if (layoutEl) layoutEl.classList.remove('results-visible');
     return;
   }
@@ -987,56 +630,41 @@ async function performSearch(query) {
   saveSearchHistory(term);
   renderSearchHistory();
 
-  if (!_allSearchProducts.length) {
-    showSearchSkeleton();
-    await loadAllSearchProducts();
+  if (window.history.replaceState) {
+    const url = new URL(window.location.href);
+    url.searchParams.set("q", term);
+    window.history.replaceState(null, "", url);
   }
 
-  // Initial search (instant, uses dictionary + morphological)
-  _currentSearchResults = searchProductsLocal(term);
-  _currentCategoryFilter = "الكل";
-  _currentPage = 1;
+  clearResults();
+  showSearchSkeleton();
 
-  // Background translation via API is only worth its network cost when the
-  // local dictionary found nothing useful. With results already on screen it
-  // added ~1-2s of needless requests on every search.
-  if (_currentSearchResults.length >= 3) {
-    hideSearchSkeleton();
+  try {
+    const result = await fetchSearchPage(term, 1);
+    if (requestId !== _searchRequestId) return;
+
+    _serverPage = 1;
+    _serverTotal = result.total;
+    _currentSearchResults = result.products;
+    _currentCategoryFilter = "الكل";
+    _activeCategoryFilter = "الكل";
+    _activeBrandFilter = "الكل";
+    _activePriceFilter = null;
+    extractKeywordsFromProducts();
+
+    if (!result.products.length) {
+      showSearchMessage("لا توجد نتائج. جرّب كلمة تانية.");
+      return;
+    }
+
     renderSidebarFilters();
     applyAllFiltersAndRender();
     if (layoutEl) layoutEl.classList.add('results-visible');
-    return;
+  } catch (error) {
+    if (requestId !== _searchRequestId) return;
+    console.error("Search failed:", error);
+    showSearchMessage("حصلت مشكلة في البحث. اضغط Enter وحاول تاني.");
   }
-  var apiWords = normalizeArabicText(term).split(" ").filter(Boolean);
-  var _searchTermAtFetch = term;
-  fetchTranslations(apiWords).then(function() {
-    if (_searchTermAtFetch !== normalizeTerm(document.getElementById("search-input")?.value || document.getElementById("buda-header-search-input")?.value || "")) return;
-    var enriched = searchProductsLocal(term);
-    if (enriched.length > (_currentSearchResults || []).length) {
-      _currentSearchResults = enriched;
-      _currentCategoryFilter = "الكل";
-      _currentPage = 1;
-      hideSearchSkeleton();
-      renderSidebarFilters();
-      applyAllFiltersAndRender();
-      if (layoutEl) layoutEl.classList.add('results-visible');
-    }
-  });
-
-  if (!_currentSearchResults.length) {
-    hideSearchSkeleton();
-    resultsEl.innerHTML = '<div class="search-empty-state">لا توجد نتائج مطابقة لهذا البحث.</div>';
-    const filterContainer = document.getElementById("search-filter-container");
-    if (filterContainer) filterContainer.classList.add("hidden");
-    const paginationEl = document.getElementById("pagination");
-    if (paginationEl) paginationEl.innerHTML = "";
-    if (layoutEl) layoutEl.classList.remove('results-visible');
-    return;
-  }
-
-  renderSidebarFilters();
-  applyAllFiltersAndRender();
-  if (layoutEl) layoutEl.classList.add('results-visible');
 }
 
 function initSearchPageUI(attempt) {
@@ -1080,12 +708,6 @@ function initSearchPageUI(attempt) {
   }
   attachSearchKeydown(mobileInput);
   attachSearchKeydown(desktopInput);
-
-  // Load search index once, even if the header input is injected in two steps.
-  if (!window.__searchIndexRequested) {
-    window.__searchIndexRequested = true;
-    loadAllSearchProducts();
-  }
 
   // Check for ?q= query param from search redirect with Enter key
   var urlParams = new URLSearchParams(window.location.search);
