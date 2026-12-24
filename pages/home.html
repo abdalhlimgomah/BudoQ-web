@@ -38,12 +38,12 @@
         <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&family=Tajawal:wght@300;400;500;600;700;800&display=swap" /></noscript>
         <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Outlined" rel="stylesheet" media="print" onload="this.media='all'" />
         <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons+Outlined" /></noscript>
-        <link href="../assets/css/noon-shell.css" rel="preload" as="style" data-async-css onload="this.rel='stylesheet'" />
+        <link href="../assets/css/noon-shell.css?v=20261223a" rel="preload" as="style" data-async-css onload="this.rel='stylesheet'" />
         <link href="../assets/css/desktop.css?v=20260828b" rel="preload" as="style" media="screen and (min-width: 768px)" data-async-css onload="this.rel='stylesheet'" />
         <link href="../assets/css/desktop-animations.css?v=20260723" rel="preload" as="style" media="screen and (min-width: 768px)" data-async-css onload="this.rel='stylesheet'" />
         <link href="../assets/css/design-system.css?v=20261014a" rel="preload" as="style" data-async-css onload="this.rel='stylesheet'" />
-        <link href="../assets/css/home.css?v=20261215noon" rel="preload" as="style" data-async-css onload="this.rel='stylesheet'" />
-        <link href="../assets/css/home-noon.css?v=20261214d" rel="stylesheet" />
+        <link href="../assets/css/home.css?v=20261223b" rel="preload" as="style" data-async-css onload="this.rel='stylesheet'" />
+        <link href="../assets/css/home-noon.css?v=20261223a" rel="stylesheet" />
         <script>
             /* Stylesheets load async so the inline critical CSS can paint the
                skeleton immediately. Each preload is swapped to a real
@@ -101,8 +101,9 @@
             .sk-header-search { flex: 1; height: 36px; border-radius: 999px; overflow: hidden; }
             .sk-header-end { display: flex; align-items: center; gap: 8px; }
             .sk-header-icon { width: 32px; height: 32px; border-radius: 50%; overflow: hidden; }
-            .sk-bottomnav-overlay { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; margin: 0 auto; pointer-events: none; width: min(100%, 1400px); height: 82px; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
-            .sk-bottomnav-inner { display: grid; grid-template-columns: 1fr 1fr 56px 1fr 1fr; align-items: center; gap: 0; height: 82px; background: var(--color-surface); border: 1px solid var(--color-border); border-bottom: 0; border-radius: var(--radius-xl) var(--radius-xl) 0 0; box-shadow: 0 -10px 24px rgba(15,23,42,0.08); }
+            /* Match the real .bottom-nav geometry (56px + safe area, 5 equal shortcuts) */
+            .sk-bottomnav-overlay { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; margin: 0 auto; pointer-events: none; width: min(100%, 1400px); height: calc(56px + env(safe-area-inset-bottom, 0px)); box-sizing: border-box; }
+            .sk-bottomnav-inner { display: grid; grid-template-columns: repeat(5, 1fr); align-items: center; gap: 0; height: 100%; padding-bottom: env(safe-area-inset-bottom, 0px); box-sizing: border-box; background: var(--color-surface); border: 1px solid var(--color-border); border-bottom: 0; border-radius: 24px 24px 0 0; box-shadow: 0 -10px 24px rgba(15,23,42,0.08); }
             .sk-bottomnav-cell { display: flex; flex-direction: column; align-items: center; gap: 5px; justify-self: center; padding: 8px 0; }
             .sk-nav-icon { width: 24px; height: 24px; border-radius: 50%; overflow: hidden; }
             .sk-nav-label { width: 50px; height: 10px; border-radius: 4px; overflow: hidden; }
@@ -125,6 +126,12 @@
             html {
                 scrollbar-gutter: stable;
             }
+            /* Mobile browsers use overlay scrollbars: reserving a classic
+               scrollbar slot there just adds an empty strip down one side
+               of the viewport and shifts the whole page off-centre. */
+            @media (max-width: 767px) {
+                html { scrollbar-gutter: auto; }
+            }
             body {
                 overflow-x: clip;
                 width: 100%;
@@ -141,10 +148,23 @@
             @media (max-width: 767px) {
                 body.home-loading .app-header,
                 body.home-hydrating .app-header { min-height: 55px; }
+                /* Match the real mobile header: brand + inline search in one row */
+                .sk-header-overlay .buda-header__inner { justify-content: space-between; gap: 10px; }
+                .sk-header-overlay .buda-header__search-inline { display: flex !important; flex: 1; min-width: 0; }
+                .sk-header-overlay .buda-header__search-inline .buda-search-box { width: 100%; height: 38px; margin: 0; padding: 0 14px; box-sizing: border-box; }
             }
             .sk-product-section {
                 margin: 0 12px;
+            }
+            /* Must out-specify .hm-skeleton-block { width: 100% } below: width:100%
+               plus the side margins makes the product skeleton overflow one side. */
+            .hm-skeleton-block.sk-product-section {
                 width: auto;
+            }
+            @media (max-width: 767px) {
+                .hm-skeleton-block.sk-product-section {
+                    margin-inline: 16px;
+                }
             }
             /* ============================================
                CRITICAL: skeleton above-the-fold
@@ -562,8 +582,9 @@
                     <div class="sk-nav-icon"><div class="sk-shimmer" style="width:100%;height:100%;border-radius:50%"></div></div>
                     <div class="sk-nav-label"><div class="sk-shimmer" style="width:100%;height:100%;border-radius:4px"></div></div>
                 </div>
-                <div class="sk-bottomnav-cell-icon">
-                    <div class="sk-nav-icon-large"><div class="sk-shimmer" style="width:100%;height:100%;border-radius:50%"></div></div>
+                <div class="sk-bottomnav-cell">
+                    <div class="sk-nav-icon"><div class="sk-shimmer" style="width:100%;height:100%;border-radius:50%"></div></div>
+                    <div class="sk-nav-label"><div class="sk-shimmer" style="width:100%;height:100%;border-radius:4px"></div></div>
                 </div>
                 <div class="sk-bottomnav-cell">
                     <div class="sk-nav-icon"><div class="sk-shimmer" style="width:100%;height:100%;border-radius:50%"></div></div>
@@ -581,7 +602,7 @@
             },1200);
         </script>
 
-        <script defer src="../assets/js/noon-shell.js?v=20261217a"></script>
+        <script defer src="../assets/js/noon-shell.js?v=20261223a"></script>
         <script defer src="../assets/js/skeleton-loader.js?v=20260723"></script>
         <script defer src="../assets/js/store.js?v=20261127-perf2"></script>
         <script defer src="../assets/js/pricing-engine.js?v=20260820"></script>
@@ -589,7 +610,7 @@
         <script defer src="../assets/js/cart.js?v=20260912a"></script>
         <script defer src="../assets/vendor/supabase/supabase-js.js"></script>
         <script defer src="../assets/js/supabase-client.js?v=20261127-perf2"></script>
-        <script defer src="../assets/js/home.js?v=20261215noon"></script>
+        <script defer src="../assets/js/home.js?v=20261223noon"></script>
         <script defer src="../assets/js/hs-view.js?v=20261126d"></script>
         <script>
         document.addEventListener("load", function(e) {
